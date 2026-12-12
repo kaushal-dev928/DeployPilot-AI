@@ -13,9 +13,10 @@ model Organization {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  users        User[]
-  projects     Project[]
-  requirements CustomerRequirement[]
+  users               User[]
+  projects            Project[]
+  requirements        CustomerRequirement[]
+  implementationPlans ImplementationPlan[]
 }
 
 model User {
@@ -42,8 +43,9 @@ model Project {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  requirements CustomerRequirement[]
+  organization        Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  requirements        CustomerRequirement[]
+  implementationPlans ImplementationPlan[]
 
   @@index([organizationId])
 }
@@ -61,10 +63,10 @@ model CustomerRequirement {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-
-  documents RequirementDocument[]
+  organization        Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project             Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  documents           RequirementDocument[]
+  implementationPlans ImplementationPlan[]
 
   @@index([organizationId])
   @@index([projectId])
@@ -85,4 +87,46 @@ model RequirementDocument {
   requirement CustomerRequirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
 
   @@index([requirementId])
+}
+
+model ImplementationPlan {
+  id             String   @id @default(uuid())
+  title          String
+  summary        String
+  status         String   @default("DRAFT")
+  estimatedDays  Int?
+  organizationId String
+  projectId      String
+  requirementId  String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requirement  CustomerRequirement  @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  tasks        ImplementationTask[]
+
+  @@index([organizationId])
+  @@index([projectId])
+  @@index([requirementId])
+  @@index([status])
+}
+
+model ImplementationTask {
+  id             String   @id @default(uuid())
+  title          String
+  description    String
+  priority       String   @default("MEDIUM")
+  status         String   @default("PENDING")
+  estimatedHours Int?
+  dependencies   String[] @default([])
+  order          Int      @default(0)
+  planId         String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  plan ImplementationPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId])
+  @@index([status])
 }

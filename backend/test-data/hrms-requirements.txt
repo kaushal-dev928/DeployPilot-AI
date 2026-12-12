@@ -1,0 +1,44 @@
+
+Customer: BrightTech Solutions
+Project: HRMS Implementation
+
+Project Objective:
+Implement a centralized Human Resource Management System.
+
+Required Modules:
+
+1. Employee Management
+- Add new employees.
+- Update employee profiles.
+- Maintain employee records.
+
+2. Attendance Management
+- Record daily employee attendance.
+- Track check-in and check-out times.
+- Generate attendance reports.
+
+3. Leave Management
+- Employees can submit leave requests.
+- Managers can approve or reject leave requests.
+- Maintain leave balances.
+
+4. Payroll Management
+- Calculate monthly employee salaries.
+- Generate salary slips.
+- Maintain payroll records.
+
+5. Role-Based Access Control
+- Admin can manage all modules.
+- HR can manage employee and payroll records.
+- Employees can view their own profiles and submit leave requests.
+
+6. Reporting
+- Generate employee reports.
+- Generate attendance reports.
+- Generate monthly payroll reports.
+
+Project Constraints:
+- The system must use secure authentication.
+- Employee data must be protected.
+- All modules must be integrated into one platform.
+- Provide an implementation plan with task dependencies.
