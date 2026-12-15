@@ -1,0 +1,15 @@
+export const TASK_OPERATION_MAP = {
+  "Admin User Creation": ["CREATE_HRMS_USER"],
+  "Admin User Update": ["UPDATE_HRMS_USER"],
+  "View Employee Details": ["GET_EMPLOYEE", "LIST_EMPLOYEES"],
+  "Add Employees": ["CREATE_EMPLOYEE"],
+  "Update Employee Information": ["UPDATE_EMPLOYEE"],
+  "Role-Based Access Control Setup": ["CREATE_HRMS_ROLE"],
+  "Manage Employee Salaries": ["CREATE_EMPLOYEE_SALARY"],
+  "View Salary Details": ["GET_EMPLOYEE_SALARY"],
+  "Apply for Leave": ["APPLY_FOR_LEAVE"],
+  "Approve or Reject Leave": ["REVIEW_LEAVE_REQUEST"],
+  "Mark Daily Attendance": ["MARK_DAILY_ATTENDANCE"],
+  "View Attendance History": ["GET_ATTENDANCE_HISTORY"],
+  "Secure Login Implementation": ["VERIFY_HRMS_LOGIN"],
+};

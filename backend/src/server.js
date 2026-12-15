@@ -14,6 +14,9 @@ import adminRoutes from "./routes/admin.routes.js";
 import requirementRoutes from "./routes/requirement.routes.js";
 import documentRoutes from "./routes/document.routes.js";
 import implementationPlanningRoutes from "./routes/implementation-planning.routes.js";
+import hrmsAuthRoutes from "./routes/hrms-auth.routes.js";
+import hrmsEmployeeRoutes from "./routes/hrms-employee.routes.js";
+import auditLogRoutes from "./routes/audit-log.routes.js";
 
 // Middleware
 import { errorHandler } from "./middlewares/error.middleware.js";
@@ -37,6 +40,9 @@ app.use("/api/projects", projectRoutes);
 app.use("/api/requirements", requirementRoutes);
 app.use("/api/documents", documentRoutes);
 app.use("/api/implementation-plans", implementationPlanningRoutes);
+app.use("/api/hrms", hrmsAuthRoutes);
+app.use("/api/hrms/employees", hrmsEmployeeRoutes);
+app.use("/api/audit-logs", auditLogRoutes);
 
 // Global Error Handler (Always Last)
 app.use(errorHandler);
