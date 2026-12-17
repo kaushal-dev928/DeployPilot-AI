@@ -117,3 +117,56 @@ export const createImplementationPlan = async (req, res) => {
     });
   }
 };
+
+// Get latest implementation plan with its tasks
+export const getImplementationPlan = async (req, res) => {
+  try {
+    const plan = await prisma.implementationPlan.findFirst({
+      where: {
+        organizationId: req.organizationId,
+      },
+      include: {
+  tasks: {
+    orderBy: {
+      order: "asc",
+    },
+  },
+  project: {
+    select: {
+      id: true,
+      name: true,
+    },
+  },
+  requirement: {
+    select: {
+      id: true,
+      title: true,
+      structuredData: true,
+    },
+  },
+},
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    if (!plan) {
+      return res.status(404).json({
+        success: false,
+        message: "No implementation plan found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: plan,
+    });
+  } catch (error) {
+    console.error("Get implementation plan error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch implementation plan",
+    });
+  }
+};

@@ -1,11 +1,13 @@
 
-import { createRequirement } from "../services/requirement.service.js";
+import {
+  createRequirement,
+  getRequirements,
+} from "../services/requirement.service.js";
 
 export const createRequirementController = async (req, res) => {
   try {
     const { title, description, rawText, projectId } = req.body;
 
-    // Validate required fields
     if (
       typeof title !== "string" ||
       !title.trim() ||
@@ -57,6 +59,26 @@ export const createRequirementController = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to submit customer requirement",
+    });
+  }
+};
+
+// Get all requirements for the logged-in organization.
+export const getRequirementsController = async (req, res) => {
+  try {
+    const requirements = await getRequirements(req.organizationId);
+
+    return res.status(200).json({
+      success: true,
+      count: requirements.length,
+      data: requirements,
+    });
+  } catch (error) {
+    console.error("Get requirements error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch requirements",
     });
   }
 };

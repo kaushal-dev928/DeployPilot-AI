@@ -3,6 +3,7 @@ import express from "express";
 
 import {
   createImplementationPlan,
+  getImplementationPlan,
 } from "../controllers/implementation-planning.controller.js";
 
 import {
@@ -22,6 +23,14 @@ import { validateTenant } from "../middlewares/tenant.middleware.js";
 import { authorizeRoles } from "../middlewares/role.middleware.js";
 
 const router = express.Router();
+
+// Get latest implementation plan
+router.get(
+  "/",
+  authenticateUser,
+  validateTenant,
+  getImplementationPlan
+);
 
 // 1. Generate AI Implementation Plan
 router.post(

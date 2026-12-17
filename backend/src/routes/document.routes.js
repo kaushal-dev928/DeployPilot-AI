@@ -12,6 +12,7 @@ import {
 
 import {
   analyzeRequirementDocument,
+  analyzeManualRequirement,
 } from "../controllers/ai-requirement.controller.js";
 
 import { authenticateUser } from "../middlewares/auth.middleware.js";
@@ -42,6 +43,14 @@ router.post(
   authenticateUser,
   validateTenant,
   analyzeRequirementDocument
+);
+
+// Analyze manually created requirement using Gemini AI
+router.post(
+  "/requirements/:requirementId/analyze",
+  authenticateUser,
+  validateTenant,
+  analyzeManualRequirement
 );
 
 export default router;

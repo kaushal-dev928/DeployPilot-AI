@@ -1,5 +1,6 @@
 
 import prisma from "../config/database.js";
+import { createDefaultHRMSRoles } from "../adapters/hrms.adapter.js";
 
 export const createOrganization = async (data) => {
   const organization = await prisma.organization.create({
@@ -8,6 +9,8 @@ export const createOrganization = async (data) => {
       slug: data.slug,
     },
   });
+
+  await createDefaultHRMSRoles(organization.id);
 
   return organization;
 };

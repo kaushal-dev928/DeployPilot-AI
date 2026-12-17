@@ -2,9 +2,14 @@
 import prisma from "../config/database.js";
 
 export const createRequirement = async (data) => {
-  const { title, description, rawText, projectId, organizationId } = data;
+  const {
+    title,
+    description,
+    rawText,
+    projectId,
+    organizationId,
+  } = data;
 
-  // Verify project belongs to this organization
   const project = await prisma.project.findFirst({
     where: {
       id: projectId,
@@ -16,7 +21,6 @@ export const createRequirement = async (data) => {
     throw new Error("Project not found in your organization");
   }
 
-  // Create customer requirement
   const requirement = await prisma.customerRequirement.create({
     data: {
       title,
@@ -28,4 +32,26 @@ export const createRequirement = async (data) => {
   });
 
   return requirement;
+};
+
+// Fetch requirements belonging to the logged-in organization.
+export const getRequirements = async (organizationId) => {
+  const requirements = await prisma.customerRequirement.findMany({
+    where: {
+      organizationId,
+    },
+    include: {
+      project: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+
+  return requirements;
 };

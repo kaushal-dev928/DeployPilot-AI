@@ -44,10 +44,7 @@ export const updateEmployee = async (
   updateData
 ) => {
   const employee = await prisma.hRMSEmployee.findFirst({
-    where: {
-      id: employeeId,
-      organizationId,
-    },
+    where: { id: employeeId, organizationId },
   });
 
   if (!employee) {
@@ -101,27 +98,19 @@ export const updateEmployee = async (
 // 3. Get Employee
 export const getEmployee = async (organizationId, employeeId) => {
   return await prisma.hRMSEmployee.findFirst({
-    where: {
-      id: employeeId,
-      organizationId,
-    },
+    where: { id: employeeId, organizationId },
   });
 };
 
 // 4. List Employees
 export const listEmployees = async (organizationId) => {
   return await prisma.hRMSEmployee.findMany({
-    where: {
-      organizationId,
-    },
-    orderBy: {
-      createdAt: "asc",
-    },
+    where: { organizationId },
+    orderBy: { createdAt: "asc" },
   });
 };
 
 // 5. Create HRMS User
-
 export const createHRMSUser = async (organizationId, userData) => {
   const { email, password, roleId } = userData;
 
@@ -139,22 +128,15 @@ export const createHRMSUser = async (organizationId, userData) => {
 
   const normalizedEmail = email.trim().toLowerCase();
 
-  // Use supplied role or bootstrap the default ADMIN role.
   let role;
 
   if (roleId) {
     role = await prisma.hRMSRole.findFirst({
-      where: {
-        id: roleId,
-        organizationId,
-      },
+      where: { id: roleId, organizationId },
     });
   } else {
     const defaultRoles = await createDefaultHRMSRoles(organizationId);
-
-    role = defaultRoles.find(
-      (item) => item.name === "ADMIN"
-    );
+    role = defaultRoles.find((item) => item.name === "ADMIN");
   }
 
   if (!role) {
@@ -162,10 +144,7 @@ export const createHRMSUser = async (organizationId, userData) => {
   }
 
   const existingUser = await prisma.hRMSUser.findFirst({
-    where: {
-      organizationId,
-      email: normalizedEmail,
-    },
+    where: { organizationId, email: normalizedEmail },
   });
 
   if (existingUser) {
@@ -192,17 +171,12 @@ export const createHRMSUser = async (organizationId, userData) => {
   });
 };
 
-
-
-
 // 6. Update HRMS User
-
 export const updateHRMSUser = async (
   organizationId,
   userId,
   updateData
 ) => {
-  // 1. Validate input
   if (!userId) {
     throw new Error("User ID is required");
   }
@@ -215,19 +189,14 @@ export const updateHRMSUser = async (
     throw new Error("Invalid update data");
   }
 
-  // 2. Find user within the organization
   const user = await prisma.hRMSUser.findFirst({
-    where: {
-      id: userId,
-      organizationId,
-    },
+    where: { id: userId, organizationId },
   });
 
   if (!user) {
     throw new Error("HRMS user not found");
   }
 
-  // 3. Allow only permitted fields
   const allowedFields = ["email", "status", "roleId"];
   const safeData = {};
 
@@ -247,12 +216,10 @@ export const updateHRMSUser = async (
     }
   }
 
-  // 4. Ensure at least one valid field exists
   if (Object.keys(safeData).length === 0) {
     throw new Error("No valid HRMS user fields provided");
   }
 
-  // 5. Validate email and check duplicates
   if (safeData.email) {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -264,9 +231,7 @@ export const updateHRMSUser = async (
       where: {
         organizationId,
         email: safeData.email,
-        NOT: {
-          id: userId,
-        },
+        NOT: { id: userId },
       },
     });
 
@@ -275,7 +240,6 @@ export const updateHRMSUser = async (
     }
   }
 
-  // 6. Validate account status
   if (
     safeData.status &&
     !["ACTIVE", "INACTIVE"].includes(safeData.status)
@@ -283,13 +247,9 @@ export const updateHRMSUser = async (
     throw new Error("Invalid HRMS user status");
   }
 
-  // 7. Validate role belongs to same organization
   if (safeData.roleId) {
     const role = await prisma.hRMSRole.findFirst({
-      where: {
-        id: safeData.roleId,
-        organizationId,
-      },
+      where: { id: safeData.roleId, organizationId },
     });
 
     if (!role) {
@@ -297,11 +257,8 @@ export const updateHRMSUser = async (
     }
   }
 
-  // 8. Update HRMS user
   return await prisma.hRMSUser.update({
-    where: {
-      id: user.id,
-    },
+    where: { id: user.id },
     data: safeData,
     select: {
       id: true,
@@ -314,7 +271,6 @@ export const updateHRMSUser = async (
     },
   });
 };
-
 
 // 7. Authenticate HRMS User
 export const authenticateHRMSUser = async (
@@ -372,8 +328,46 @@ export const authenticateHRMSUser = async (
   };
 };
 
-// 8. Create HRMS Role
 
+export const getLinkedHRMSEmployee = async (
+  organizationId,
+  hrmsUserId
+) => {
+  const user = await prisma.hRMSUser.findFirst({
+    where: {
+      id: hrmsUserId,
+      organizationId,
+      status: "ACTIVE",
+    },
+    select: {
+      email: true,
+    },
+  });
+
+  if (!user) {
+    throw new Error("HRMS user not found");
+  }
+
+  const employee = await prisma.hRMSEmployee.findFirst({
+    where: {
+      organizationId,
+      email: {
+        equals: user.email,
+        mode: "insensitive",
+      },
+      status: "ACTIVE",
+    },
+  });
+
+  if (!employee) {
+    throw new Error("No employee account is linked to this HRMS user");
+  }
+
+  return employee;
+};
+
+
+// 8. Create HRMS Role
 export const createHRMSRole = async (organizationId, roleData) => {
   const {
     name,
@@ -397,6 +391,7 @@ export const createHRMSRole = async (organizationId, roleData) => {
     "ATTENDANCE_READ",
     "ATTENDANCE_MANAGE",
     "LEAVE_READ",
+    "LEAVE_APPLY",
     "LEAVE_MANAGE",
     "PAYROLL_READ",
     "PAYROLL_MANAGE",
@@ -432,7 +427,6 @@ export const createHRMSRole = async (organizationId, roleData) => {
   });
 };
 
-
 // 9. Create Default HRMS Roles
 
 export const createDefaultHRMSRoles = async (organizationId) => {
@@ -460,6 +454,8 @@ export const createDefaultHRMSRoles = async (organizationId) => {
         "EMPLOYEE_READ",
         "ATTENDANCE_READ",
         "LEAVE_READ",
+        "LEAVE_APPLY",
+        "PAYROLL_READ",
       ],
     },
   ];
@@ -467,19 +463,48 @@ export const createDefaultHRMSRoles = async (organizationId) => {
   const roles = [];
 
   for (const roleData of defaultRoles) {
-    const role = await prisma.hRMSRole.upsert({
+    const existingRole = await prisma.hRMSRole.findUnique({
       where: {
         organizationId_name: {
           organizationId,
           name: roleData.name,
         },
       },
-      update: {},
-      create: {
-        ...roleData,
-        organizationId,
-      },
     });
+
+    let role;
+
+    if (existingRole) {
+      const existingPermissions = Array.isArray(
+        existingRole.permissions
+      )
+        ? existingRole.permissions
+        : [];
+
+      const mergedPermissions = [
+        ...new Set([
+          ...existingPermissions,
+          ...roleData.permissions,
+        ]),
+      ];
+
+      role = await prisma.hRMSRole.update({
+        where: {
+          id: existingRole.id,
+        },
+        data: {
+          permissions: mergedPermissions,
+          description: roleData.description,
+        },
+      });
+    } else {
+      role = await prisma.hRMSRole.create({
+        data: {
+          ...roleData,
+          organizationId,
+        },
+      });
+    }
 
     roles.push(role);
   }
@@ -488,6 +513,7 @@ export const createDefaultHRMSRoles = async (organizationId) => {
 };
 
 
+// 10. Create Employee Salary
 
 export const createEmployeeSalary = async (
   organizationId,
@@ -502,22 +528,43 @@ export const createEmployeeSalary = async (
     effectiveFrom,
   } = salaryData;
 
+  // Required field validation
   if (!employeeId || baseSalary === undefined || !effectiveFrom) {
-    throw new Error("Employee ID, base salary and effective date are required");
+    throw new Error(
+      "Employee ID, base salary and effective date are required"
+    );
   }
 
+  // Effective date validation
+  const effectiveDate = new Date(effectiveFrom);
+
+  if (Number.isNaN(effectiveDate.getTime())) {
+    throw new Error("Invalid effective date");
+  }
+
+  // Salary amount validation
   const values = [baseSalary, allowances, deductions];
 
   if (
     values.some(
       (value) =>
-        !Number.isFinite(Number(value)) || Number(value) < 0
+        !Number.isFinite(Number(value)) ||
+        Number(value) < 0
     ) ||
     Number(baseSalary) <= 0
   ) {
     throw new Error("Invalid salary amounts");
   }
 
+  // Currency validation
+  if (
+    typeof currency !== "string" ||
+    !/^[A-Z]{3}$/.test(currency)
+  ) {
+    throw new Error("Invalid currency code");
+  }
+
+  // Verify employee belongs to organization
   const employee = await prisma.hRMSEmployee.findFirst({
     where: {
       id: employeeId,
@@ -529,17 +576,20 @@ export const createEmployeeSalary = async (
     throw new Error("Employee not found");
   }
 
+  // Create or update salary
   return prisma.hRMSSalary.upsert({
     where: {
       employeeId,
     },
+
     update: {
       baseSalary: Number(baseSalary),
       allowances: Number(allowances),
       deductions: Number(deductions),
       currency,
-      effectiveFrom: new Date(effectiveFrom),
+      effectiveFrom: effectiveDate,
     },
+
     create: {
       employeeId,
       organizationId,
@@ -547,10 +597,11 @@ export const createEmployeeSalary = async (
       allowances: Number(allowances),
       deductions: Number(deductions),
       currency,
-      effectiveFrom: new Date(effectiveFrom),
+      effectiveFrom: effectiveDate,
     },
   });
 };
+
 
 export const getEmployeeSalary = async (
   organizationId,
@@ -561,13 +612,8 @@ export const getEmployeeSalary = async (
   }
 
   const salary = await prisma.hRMSSalary.findFirst({
-    where: {
-      employeeId,
-      organizationId,
-    },
-    include: {
-      employee: true,
-    },
+    where: { employeeId, organizationId },
+    include: { employee: true },
   });
 
   if (!salary) {
@@ -585,7 +631,7 @@ export const getEmployeeSalary = async (
   };
 };
 
-
+// 11. Apply For Leave
 export const applyForLeave = async (organizationId, leaveData) => {
   const {
     employeeId,
@@ -630,6 +676,7 @@ export const applyForLeave = async (organizationId, leaveData) => {
   });
 };
 
+// 12. Review Leave Request
 export const reviewLeaveRequest = async (
   organizationId,
   leaveRequestId,
@@ -668,9 +715,54 @@ export const reviewLeaveRequest = async (
   });
 };
 
+// 13. Get HRMS Leave Requests
+
+export const getHRMSLeaveRequests = async (
+  organizationId,
+  hrmsUserId = null
+) => {
+  let employeeId = null;
+
+  // If an employee ID is not supplied by the caller,
+  // identify the employee linked to the authenticated HRMS user.
+  if (hrmsUserId) {
+    const employee = await getLinkedHRMSEmployee(
+      organizationId,
+      hrmsUserId
+    );
+
+    employeeId = employee.id;
+  }
+
+  return prisma.hRMSLeaveRequest.findMany({
+    where: {
+      organizationId,
+      ...(employeeId ? { employeeId } : {}),
+    },
+    include: {
+      employee: {
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          employeeCode: true,
+          department: true,
+          designation: true,
+        },
+      },
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+};
 
 
-export const markDailyAttendance = async (organizationId, attendanceData) => {
+// 14. Mark Daily Attendance
+export const markDailyAttendance = async (
+  organizationId,
+  attendanceData
+) => {
   const {
     employeeId,
     attendanceDate,
@@ -684,7 +776,12 @@ export const markDailyAttendance = async (organizationId, attendanceData) => {
     throw new Error("Employee ID and attendance date are required");
   }
 
-  const allowedStatuses = ["PRESENT", "ABSENT", "HALF_DAY", "ON_LEAVE"];
+  const allowedStatuses = [
+    "PRESENT",
+    "ABSENT",
+    "HALF_DAY",
+    "ON_LEAVE",
+  ];
 
   if (!allowedStatuses.includes(status)) {
     throw new Error("Invalid attendance status");
@@ -750,6 +847,7 @@ export const markDailyAttendance = async (organizationId, attendanceData) => {
   });
 };
 
+// 15. Get Attendance History
 export const getAttendanceHistory = async (
   organizationId,
   employeeId
@@ -772,13 +870,11 @@ export const getAttendanceHistory = async (
       organizationId,
       employeeId,
     },
-    orderBy: {
-      attendanceDate: "desc",
-    },
+    orderBy: { attendanceDate: "desc" },
   });
 };
 
-
+// 16. Verify HRMS Login
 export const verifyHRMSLogin = async (organizationId, credentials) => {
   const { email, password } = credentials;
 

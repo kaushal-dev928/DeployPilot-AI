@@ -17,6 +17,9 @@ import implementationPlanningRoutes from "./routes/implementation-planning.route
 import hrmsAuthRoutes from "./routes/hrms-auth.routes.js";
 import hrmsEmployeeRoutes from "./routes/hrms-employee.routes.js";
 import auditLogRoutes from "./routes/audit-log.routes.js";
+import hrmsAttendanceRoutes from "./routes/hrms-attendance.routes.js";
+import hrmsLeaveRoutes from "./routes/hrms-leave.routes.js";
+import hrmsPayrollRoutes from "./routes/hrms-payroll.routes.js";
 
 // Middleware
 import { errorHandler } from "./middlewares/error.middleware.js";
@@ -42,7 +45,12 @@ app.use("/api/documents", documentRoutes);
 app.use("/api/implementation-plans", implementationPlanningRoutes);
 app.use("/api/hrms", hrmsAuthRoutes);
 app.use("/api/hrms/employees", hrmsEmployeeRoutes);
+app.use("/api/hrms/attendance", hrmsAttendanceRoutes);
+app.use("/api/hrms/leaves", hrmsLeaveRoutes);
+app.use("/api/hrms/payroll", hrmsPayrollRoutes);
 app.use("/api/audit-logs", auditLogRoutes);
+
+
 
 // Global Error Handler (Always Last)
 app.use(errorHandler);
