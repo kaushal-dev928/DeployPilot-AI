@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+
 import {
   Wallet,
   Users,
@@ -51,6 +52,7 @@ function HRMSPayroll() {
     initializePayroll();
   }, []);
 
+  // Initialize Payroll
   const initializePayroll = async () => {
     try {
       setLoading(true);
@@ -58,21 +60,34 @@ function HRMSPayroll() {
 
       if (isAdmin) {
         const response = await getHRMSEmployees();
-        const employeeList = response.data || [];
+
+        // Actual API response:
+        // response.data.employees = employee array
+        const employeeList = Array.isArray(response?.data?.employees)
+          ? response.data.employees
+          : [];
 
         setEmployees(employeeList);
 
         if (employeeList.length > 0) {
-          setSelectedEmployee(employeeList[0].id);
-          setFormData((prev) => ({
-            ...prev,
-            employeeId: employeeList[0].id,
-          }));
-        }
+  const firstEmployeeId = employeeList[0].id;
+
+  setSelectedEmployee(firstEmployeeId);
+
+  setFormData((prev) => ({
+    ...prev,
+    employeeId: firstEmployeeId,
+  }));
+
+  // Fetch saved salary when Payroll page loads
+  await fetchSalary(firstEmployeeId);
+}
       } else {
         await fetchSalary("");
       }
     } catch (err) {
+      console.error("Payroll initialization error:", err);
+
       setError(
         err.response?.data?.message ||
           "Failed to load payroll information"
@@ -82,6 +97,7 @@ function HRMSPayroll() {
     }
   };
 
+  // Fetch Salary
   const fetchSalary = async (employeeId) => {
     try {
       setError("");
@@ -89,6 +105,7 @@ function HRMSPayroll() {
       setSalary(null);
 
       const response = await getHRMSSalary(employeeId);
+
       setSalary(response.data);
     } catch (err) {
       if (err.response?.status === 404) {
@@ -102,6 +119,7 @@ function HRMSPayroll() {
     }
   };
 
+  // Employee Selection
   const handleEmployeeChange = (employeeId) => {
     setSelectedEmployee(employeeId);
     setSalary(null);
@@ -118,6 +136,7 @@ function HRMSPayroll() {
     }
   };
 
+  // Form Change
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -125,6 +144,7 @@ function HRMSPayroll() {
     });
   };
 
+  // Save Salary
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -144,6 +164,8 @@ function HRMSPayroll() {
 
       await fetchSalary(selectedEmployee);
     } catch (err) {
+      console.error("Save salary error:", err);
+
       setError(
         err.response?.data?.message ||
           "Failed to save salary"
@@ -153,16 +175,21 @@ function HRMSPayroll() {
     }
   };
 
+  // Filter Employees
   const filteredEmployees = employees.filter((employee) => {
     const fullName =
-      `${employee.firstName} ${employee.lastName}`.toLowerCase();
+      `${employee.firstName || ""} ${employee.lastName || ""}`
+        .toLowerCase();
 
     return (
       fullName.includes(search.toLowerCase()) ||
-      employee.employeeCode?.toLowerCase().includes(search.toLowerCase())
+      employee.employeeCode
+        ?.toLowerCase()
+        .includes(search.toLowerCase())
     );
   });
 
+  // Net Salary Calculation
   const netSalary = salary
     ? Number(salary.baseSalary) +
       Number(salary.allowances) -
@@ -172,7 +199,10 @@ function HRMSPayroll() {
   if (loading) {
     return (
       <div className="flex min-h-[300px] items-center justify-center">
-        <RefreshCw className="animate-spin text-blue-600" size={28} />
+        <RefreshCw
+          className="animate-spin text-blue-600"
+          size={28}
+        />
       </div>
     );
   }
@@ -184,6 +214,7 @@ function HRMSPayroll() {
         <h1 className="text-2xl font-bold text-gray-900">
           Payroll Management
         </h1>
+
         <p className="mt-1 text-sm text-gray-500">
           {isAdmin
             ? "Manage employee salary records and compensation."
@@ -191,12 +222,14 @@ function HRMSPayroll() {
         </p>
       </div>
 
+      {/* Error Message */}
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           {error}
         </div>
       )}
 
+      {/* Success Message */}
       {success && (
         <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
           {success}
@@ -208,6 +241,7 @@ function HRMSPayroll() {
         <div className="rounded-xl border border-gray-200 bg-white p-5">
           <div className="mb-4 flex items-center gap-2">
             <Users size={20} className="text-blue-600" />
+
             <h2 className="font-semibold text-gray-900">
               Select Employee
             </h2>
@@ -221,13 +255,18 @@ function HRMSPayroll() {
 
               <select
                 value={selectedEmployee}
-                onChange={(e) => handleEmployeeChange(e.target.value)}
+                onChange={(e) =>
+                  handleEmployeeChange(e.target.value)
+                }
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
               >
                 <option value="">Select employee</option>
 
                 {filteredEmployees.map((employee) => (
-                  <option key={employee.id} value={employee.id}>
+                  <option
+                    key={employee.id}
+                    value={employee.id}
+                  >
                     {employee.firstName} {employee.lastName} (
                     {employee.employeeCode})
                   </option>
@@ -245,6 +284,7 @@ function HRMSPayroll() {
                   size={17}
                   className="absolute left-3 top-3 text-gray-400"
                 />
+
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -297,6 +337,7 @@ function HRMSPayroll() {
             <h2 className="text-lg font-semibold text-gray-900">
               Create / Update Salary
             </h2>
+
             <p className="mt-1 text-sm text-gray-500">
               Enter salary details for the selected employee.
             </p>
@@ -342,10 +383,15 @@ function HRMSPayroll() {
             <div className="flex justify-end">
               <button
                 type="submit"
-                disabled={saving || !selectedEmployee || !formData.baseSalary}
+                disabled={
+                  saving ||
+                  !selectedEmployee ||
+                  !formData.baseSalary
+                }
                 className="flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Save size={17} />
+
                 {saving ? "Saving..." : "Save Salary"}
               </button>
             </div>
@@ -356,10 +402,15 @@ function HRMSPayroll() {
       {/* Employee Salary Information */}
       {!salary && !isAdmin && !error && (
         <div className="rounded-xl border border-gray-200 bg-white p-10 text-center">
-          <Wallet size={36} className="mx-auto mb-3 text-gray-400" />
+          <Wallet
+            size={36}
+            className="mx-auto mb-3 text-gray-400"
+          />
+
           <h2 className="font-semibold text-gray-800">
             Salary information unavailable
           </h2>
+
           <p className="mt-1 text-sm text-gray-500">
             Your salary record has not been added yet.
           </p>
@@ -377,7 +428,8 @@ function HRMSPayroll() {
             <p className="text-gray-600">
               Employee:{" "}
               <span className="font-medium text-gray-900">
-                {salary.employee?.firstName} {salary.employee?.lastName}
+                {salary.employee?.firstName}{" "}
+                {salary.employee?.lastName}
               </span>
             </p>
 
@@ -398,7 +450,11 @@ function HRMSPayroll() {
             <p className="text-gray-600">
               Effective From:{" "}
               <span className="font-medium text-gray-900">
-                {new Date(salary.effectiveFrom).toLocaleDateString()}
+                {salary.effectiveFrom
+                  ? new Date(
+                      salary.effectiveFrom
+                    ).toLocaleDateString()
+                  : "-"}
               </span>
             </p>
           </div>
@@ -408,11 +464,13 @@ function HRMSPayroll() {
   );
 }
 
+// Salary Card Component
 function SalaryCard({ title, amount, icon, currency }) {
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-5">
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm text-gray-500">{title}</p>
+
         <span className="text-blue-600">{icon}</span>
       </div>
 
@@ -427,6 +485,7 @@ function SalaryCard({ title, amount, icon, currency }) {
   );
 }
 
+// Form Field Component
 function FormField({
   label,
   name,
