@@ -12,4 +12,5 @@ export const TASK_OPERATION_MAP = {
   "Mark Daily Attendance": ["MARK_DAILY_ATTENDANCE"],
   "View Attendance History": ["GET_ATTENDANCE_HISTORY"],
   "Secure Login Implementation": ["VERIFY_HRMS_LOGIN"],
+  "Employee Records Setup": ["CREATE_EMPLOYEE"],
 };

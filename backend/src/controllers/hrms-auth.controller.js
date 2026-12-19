@@ -1,10 +1,13 @@
 
 import jwt from "jsonwebtoken";
+import { createHmac } from "node:crypto";
 import prisma from "../config/database.js";
 import { authenticateHRMSUser } from "../adapters/hrms.adapter.js";
 
 export const hrmsLogin = async (req, res, next) => {
   try {
+    console.log("HRMS LOGIN CONTROLLER HIT");
+
     const { organizationSlug, email, password } = req.body;
 
     if (!organizationSlug || !email || !password) {
@@ -15,12 +18,8 @@ export const hrmsLogin = async (req, res, next) => {
     }
 
     const organization = await prisma.organization.findUnique({
-      where: {
-        slug: organizationSlug,
-      },
-      select: {
-        id: true,
-      },
+      where: { slug: organizationSlug },
+      select: { id: true },
     });
 
     if (!organization) {
@@ -41,6 +40,14 @@ export const hrmsLogin = async (req, res, next) => {
         message: "No HRMS role assigned to this user",
       });
     }
+
+    console.log(
+      "HRMS LOGIN FINGERPRINT:",
+      createHmac("sha256", process.env.HRMS_JWT_SECRET)
+        .update("deploypilot-check")
+        .digest("hex")
+        .slice(0, 12)
+    );
 
     const token = jwt.sign(
       {

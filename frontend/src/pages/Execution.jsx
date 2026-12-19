@@ -9,16 +9,32 @@ import {
   RefreshCw,
   Search,
   Loader2,
+  Settings,
 } from "lucide-react";
 
-import { getImplementationPlan } from "../services/planningService";
+import {
+  getImplementationPlan,
+  executeImplementationTask,
+  configureTaskOperation,
+} from "../services/planningService";
+
 import { getAuditLogs } from "../services/auditService";
+
+// Operations allowed for each task title
+const TASK_OPERATIONS = {
+  "Employee Records Setup": ["CREATE_EMPLOYEE"],
+};
 
 function Execution() {
   const [tasks, setTasks] = useState([]);
   const [logs, setLogs] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [executingTaskId, setExecutingTaskId] = useState(null);
+  const [configuringTaskId, setConfiguringTaskId] = useState(null);
+  const [executionInputs, setExecutionInputs] = useState({});
+  const [operationSelections, setOperationSelections] = useState({});
+  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   const fetchExecutionData = async () => {
@@ -52,6 +68,80 @@ function Execution() {
     fetchExecutionData();
   }, []);
 
+  const handleConfigureOperation = async (task) => {
+    try {
+      setError("");
+      setMessage("");
+
+      const operationKey = operationSelections[task.id];
+
+      if (!operationKey) {
+        setError("Please select an operation first.");
+        return;
+      }
+
+      setConfiguringTaskId(task.id);
+
+      const response = await configureTaskOperation(
+        task.id,
+        operationKey
+      );
+
+      setMessage(
+        response.message || "Operation configured successfully."
+      );
+
+      await fetchExecutionData();
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        err.message ||
+        "Operation configuration failed."
+      );
+    } finally {
+      setConfiguringTaskId(null);
+    }
+  };
+
+  const handleExecute = async (task) => {
+    try {
+      setError("");
+      setMessage("");
+
+      const inputText = executionInputs[task.id] || "{}";
+      const inputData = JSON.parse(inputText);
+
+      if (
+        !inputData ||
+        typeof inputData !== "object" ||
+        Array.isArray(inputData)
+      ) {
+        throw new Error("Input must be a valid JSON object.");
+      }
+
+      setExecutingTaskId(task.id);
+
+      const response = await executeImplementationTask(
+        task.id,
+        inputData
+      );
+
+      setMessage(
+        response.message || "Task executed successfully."
+      );
+
+      await fetchExecutionData();
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        err.message ||
+        "Task execution failed."
+      );
+    } finally {
+      setExecutingTaskId(null);
+    }
+  };
+
   const completed = tasks.filter(
     (task) => task.status === "COMPLETED"
   ).length;
@@ -66,9 +156,8 @@ function Execution() {
 
   const total = tasks.length;
 
-  const progress = total > 0
-    ? Math.round((completed / total) * 100)
-    : 0;
+  const progress =
+    total > 0 ? Math.round((completed / total) * 100) : 0;
 
   const stats = [
     {
@@ -121,12 +210,17 @@ function Execution() {
     switch (status) {
       case "SUCCESS":
       case "COMPLETED":
+      case "APPROVED":
         return "bg-green-50 text-green-700";
+
       case "IN_PROGRESS":
         return "bg-amber-50 text-amber-700";
+
       case "FAILED":
       case "BLOCKED":
+      case "REJECTED":
         return "bg-red-50 text-red-600";
+
       default:
         return "bg-slate-100 text-slate-600";
     }
@@ -140,13 +234,13 @@ function Execution() {
             Execution Monitor
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Monitor implementation task execution and results.
+            Monitor and execute approved implementation tasks.
           </p>
         </div>
 
         <button
           onClick={fetchExecutionData}
-          disabled={loading}
+          disabled={loading || executingTaskId !== null || configuringTaskId !== null}
           className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
         >
           {loading ? (
@@ -157,6 +251,12 @@ function Execution() {
           Refresh
         </button>
       </div>
+
+      {message && (
+        <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+          {message}
+        </div>
+      )}
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -175,9 +275,7 @@ function Execution() {
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-slate-500">
-                    {stat.title}
-                  </p>
+                  <p className="text-sm text-slate-500">{stat.title}</p>
                   <h2 className="mt-2 text-2xl font-bold text-slate-800">
                     {stat.value}
                   </h2>
@@ -197,6 +295,7 @@ function Execution() {
           <h2 className="font-semibold text-slate-800">
             Overall Execution Progress
           </h2>
+
           <span className="text-sm font-semibold text-blue-600">
             {progress}%
           </span>
@@ -215,11 +314,194 @@ function Execution() {
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-5">
+        <h2 className="mb-4 font-semibold text-slate-800">
+          Implementation Tasks
+        </h2>
+
+        {loading ? (
+          <div className="py-8 text-center">
+            <Loader2 className="mx-auto animate-spin text-blue-600" />
+            <p className="mt-2 text-sm text-slate-500">
+              Loading tasks...
+            </p>
+          </div>
+        ) : tasks.length === 0 ? (
+          <p className="py-8 text-center text-sm text-slate-500">
+            No implementation tasks found.
+          </p>
+        ) : (
+          <div className="space-y-4">
+            {tasks.map((task) => {
+              const isApproved =
+                task.approvalStatus === "APPROVED" &&
+                task.status === "APPROVED";
+
+              const isCompleted = task.status === "COMPLETED";
+              const isExecuting = executingTaskId === task.id;
+              const isConfiguring = configuringTaskId === task.id;
+
+              const availableOperations =
+                TASK_OPERATIONS[task.title] || [];
+
+              const needsConfiguration = !task.operationKey;
+
+              return (
+                <div
+                  key={task.id}
+                  className="rounded-lg border border-slate-200 p-4"
+                >
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row">
+                    <div>
+                      <h3 className="font-semibold text-slate-800">
+                        {task.title}
+                      </h3>
+
+                      <p className="mt-1 text-sm text-slate-500">
+                        {task.description}
+                      </p>
+
+                      <p className="mt-2 text-xs text-slate-500">
+                        Operation: {task.operationKey || "Not configured"}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <span className={`h-fit rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(task.approvalStatus)}`}>
+                        {task.approvalStatus || "PENDING"}
+                      </span>
+
+                      <span className={`h-fit rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(task.status)}`}>
+                        {task.status}
+                      </span>
+                    </div>
+                  </div>
+
+                  {isApproved && !isCompleted && (
+                    <div className="mt-4 space-y-3">
+                      {needsConfiguration && (
+                        <div className="rounded-lg border border-blue-100 bg-blue-50 p-4">
+                          <label className="mb-2 block text-sm font-semibold text-slate-700">
+                            Configure Task Operation
+                          </label>
+
+                          {availableOperations.length > 0 ? (
+                            <>
+                              <select
+                                value={operationSelections[task.id] || ""}
+                                onChange={(e) =>
+                                  setOperationSelections((previous) => ({
+                                    ...previous,
+                                    [task.id]: e.target.value,
+                                  }))
+                                }
+                                disabled={isConfiguring}
+                                className="w-full rounded-lg border border-slate-200 bg-white p-3 text-sm outline-none focus:border-blue-500"
+                              >
+                                <option value="">
+                                  Select operation
+                                </option>
+
+                                {availableOperations.map((operation) => (
+                                  <option key={operation} value={operation}>
+                                    {operation}
+                                  </option>
+                                ))}
+                              </select>
+
+                              <button
+                                onClick={() => handleConfigureOperation(task)}
+                                disabled={
+                                  isConfiguring ||
+                                  !operationSelections[task.id]
+                                }
+                                className="mt-3 flex items-center gap-2 rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-900 disabled:opacity-50"
+                              >
+                                {isConfiguring ? (
+                                  <Loader2 size={16} className="animate-spin" />
+                                ) : (
+                                  <Settings size={16} />
+                                )}
+
+                                {isConfiguring
+                                  ? "Configuring..."
+                                  : "Configure Operation"}
+                              </button>
+                            </>
+                          ) : (
+                            <p className="text-sm text-red-600">
+                              No operations are mapped for this task title.
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      {!needsConfiguration && (
+                        <>
+                          <label className="block text-xs font-semibold text-slate-600">
+                            Execution Input (JSON)
+                          </label>
+
+                          <textarea
+                            value={executionInputs[task.id] ?? "{}"}
+                            onChange={(e) =>
+                              setExecutionInputs((previous) => ({
+                                ...previous,
+                                [task.id]: e.target.value,
+                              }))
+                            }
+                            rows={3}
+                            disabled={executingTaskId !== null}
+                            className="w-full rounded-lg border border-slate-200 p-3 font-mono text-sm outline-none focus:border-blue-500 disabled:bg-slate-50"
+                            placeholder='{"key":"value"}'
+                          />
+
+                          <button
+                            onClick={() => handleExecute(task)}
+                            disabled={
+                              executingTaskId !== null ||
+                              configuringTaskId !== null
+                            }
+                            className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {isExecuting ? (
+                              <Loader2 size={16} className="animate-spin" />
+                            ) : (
+                              <Play size={16} />
+                            )}
+
+                            {isExecuting ? "Executing..." : "Execute Task"}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  {!isApproved && !isCompleted && (
+                    <p className="mt-3 text-xs text-slate-500">
+                      Task must be approved before execution.
+                    </p>
+                  )}
+
+                  {isCompleted && (
+                    <p className="mt-3 text-sm font-medium text-green-700">
+                      <CheckCircle size={15} className="mr-1 inline" />
+                      Execution completed successfully.
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-5">
         <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h2 className="font-semibold text-slate-800">
               Execution History
             </h2>
+
             <p className="mt-1 text-xs text-slate-500">
               Actual execution events from audit logs.
             </p>
@@ -227,6 +509,7 @@ function Execution() {
 
           <div className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2">
             <Search size={16} className="text-slate-400" />
+
             <input
               type="text"
               placeholder="Search executions..."

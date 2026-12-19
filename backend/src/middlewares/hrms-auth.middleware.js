@@ -1,5 +1,6 @@
 
 import jwt from "jsonwebtoken";
+import { createHmac } from "node:crypto";
 import prisma from "../config/database.js";
 
 export const authenticateHRMS = async (req, res, next) => {
@@ -18,6 +19,14 @@ export const authenticateHRMS = async (req, res, next) => {
     if (!process.env.HRMS_JWT_SECRET) {
       throw new Error("HRMS_JWT_SECRET is not configured");
     }
+
+    console.log(
+      "HRMS VERIFY FINGERPRINT:",
+      createHmac("sha256", process.env.HRMS_JWT_SECRET)
+        .update("deploypilot-check")
+        .digest("hex")
+        .slice(0, 12)
+    );
 
     const decoded = jwt.verify(
       token,
@@ -63,6 +72,8 @@ export const authenticateHRMS = async (req, res, next) => {
 
     next();
   } catch (error) {
+    console.error("HRMS JWT ERROR:", error.name, error.message);
+
     if (
       error.name === "JsonWebTokenError" ||
       error.name === "TokenExpiredError" ||

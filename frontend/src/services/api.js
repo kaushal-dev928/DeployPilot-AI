@@ -8,13 +8,21 @@ const api = axios.create({
   },
 });
 
-// Automatically attach JWT token to protected API requests.
+// Attach main JWT only when request has no Authorization header.
+// HRMS requests already provide their own HRMS token.
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("token");
+    const existingAuthorization =
+      config.headers?.get?.("Authorization") ||
+      config.headers?.Authorization ||
+      config.headers?.authorization;
 
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+    if (!existingAuthorization) {
+      const token = localStorage.getItem("token");
+
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
     }
 
     return config;
